@@ -74,14 +74,14 @@ export default function App() {
       </div>
       <main className="container">
         <Routes>
-          <Route path="/" element={<Home data={data} t={t} />} />
+          <Route path="/" element={<Home data={data} t={t} lang={lang} />} />
           <Route path="/animals" element={<AnimalList data={data} t={t} lang={lang} onDelete={deleteAnimal} />} />
           <Route path="/animals/new" element={<AnimalForm data={data} t={t} lang={lang} onSave={upsertAnimal} />} />
           <Route path="/animals/:id" element={<AnimalDetail data={data} t={t} lang={lang} onDelete={deleteAnimal} />} />
           <Route path="/animals/:id/edit" element={<AnimalForm data={data} t={t} lang={lang} onSave={upsertAnimal} />} />
           <Route path="/match" element={<Matching data={data} t={t} lang={lang} />} />
           <Route path="/volunteers" element={<Volunteers data={data} t={t} lang={lang} onUpdate={setData} />} />
-          <Route path="*" element={<Home data={data} t={t} />} />
+          <Route path="*" element={<Home data={data} t={t} lang={lang} />} />
         </Routes>
       </main>
       <footer className="footer">{t.footerNote}</footer>
