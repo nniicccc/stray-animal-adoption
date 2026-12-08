@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AnimalPhoto, SampleBadge, StatusBadge, animalName, animalText } from '../components/common.jsx'
+import { AnimalPhoto, Lightbox, SampleBadge, StatusBadge, animalName, animalText } from '../components/common.jsx'
 import { ageBucket, newId } from '../lib/store.js'
 
 function ageLabel(animal, t) {
@@ -18,6 +18,8 @@ export function AnimalList({ data, t, lang, onDelete }) {
   const [status, setStatus] = useState('all')
   const [age, setAge] = useState('all')
   const [size, setSize] = useState('all')
+  const [lightbox, setLightbox] = useState(null)
+  const openPhoto = (src, alt) => setLightbox({ src, alt })
 
   const filtered = useMemo(() => data.animals.filter((a) => {
     const name = animalName(a, lang).toLowerCase()
@@ -64,10 +66,11 @@ export function AnimalList({ data, t, lang, onDelete }) {
       </div>
 
       {filtered.length === 0 && <p>{t.noResults}</p>}
+      {lightbox && <Lightbox src={lightbox.src} alt={lightbox.alt} closeLabel={t.closeImage} onClose={() => setLightbox(null)} />}
       <div className="grid">
         {filtered.map((a) => (
           <article className="card" key={a.id}>
-            <AnimalPhoto animal={a} lang={lang} />
+            <AnimalPhoto animal={a} lang={lang} onOpen={openPhoto} enlargeLabel={t.enlargePhoto} />
             <div className="card-body">
               <h3>{animalName(a, lang)} {a.sample && <SampleBadge t={t} />}</h3>
               <p>
@@ -92,6 +95,7 @@ export function AnimalList({ data, t, lang, onDelete }) {
 export function AnimalDetail({ data, t, lang, onDelete }) {
   const { id } = useParams()
   const navigate = useNavigate()
+  const [lightbox, setLightbox] = useState(null)
   const a = data.animals.find((x) => x.id === id)
   if (!a) return <p>{t.noResults}</p>
 
@@ -103,7 +107,8 @@ export function AnimalDetail({ data, t, lang, onDelete }) {
     <div className="detail">
       <Link to="/animals">← {t.backToList}</Link>
       <h2 style={{ marginTop: 8 }}>{animalName(a, lang)} {a.sample && <SampleBadge t={t} />}</h2>
-      <AnimalPhoto animal={a} lang={lang} />
+      <AnimalPhoto animal={a} lang={lang} onOpen={(src, alt) => setLightbox({ src, alt })} enlargeLabel={t.enlargePhoto} />
+      {lightbox && <Lightbox src={lightbox.src} alt={lightbox.alt} closeLabel={t.closeImage} onClose={() => setLightbox(null)} />}
       <p style={{ marginTop: 12 }}><StatusBadge status={a.status} t={t} /></p>
       <dl>
         <dt>{t.species}</dt><dd>{speciesLabel}</dd>

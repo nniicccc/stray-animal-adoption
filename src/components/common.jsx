@@ -1,4 +1,24 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+
+// Full-screen photo viewer: click the backdrop, the × button or press Esc to close.
+export function Lightbox({ src, alt, onClose, closeLabel }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [onClose])
+  return (
+    <div className="lightbox" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+      <button className="lightbox-close" onClick={onClose} aria-label={closeLabel}>×</button>
+      <img className="lightbox-img" src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
+    </div>
+  )
+}
 
 // Inline SVG paw placeholder — no external images.
 export function PawPlaceholder({ label }) {
@@ -19,9 +39,25 @@ export function PawPlaceholder({ label }) {
   )
 }
 
-export function AnimalPhoto({ animal, lang }) {
+export function AnimalPhoto({ animal, lang, onOpen, enlargeLabel }) {
   if (animal.photo) {
-    return <img className="photo" src={animal.photo} alt={animalName(animal, lang)} />
+    const alt = animalName(animal, lang)
+    if (onOpen) {
+      const open = () => onOpen(animal.photo, alt)
+      return (
+        <img
+          className="photo photo-zoom"
+          src={animal.photo}
+          alt={alt}
+          title={enlargeLabel}
+          onClick={open}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open() } }}
+        />
+      )
+    }
+    return <img className="photo" src={animal.photo} alt={alt} />
   }
   return <PawPlaceholder label={lang === 'zh' ? '暂无照片' : 'No photo yet'} />
 }
