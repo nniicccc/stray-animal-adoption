@@ -44,6 +44,9 @@ export default function App() {
     setData((d) => ({ ...d, animals: d.animals.filter((a) => a.id !== id) }))
   }
 
+  const hasReal = data.animals.some((a) => !a.sample)
+  const allSample = data.animals.length > 0 && !hasReal
+
   return (
     <BrowserRouter>
       <header className="header">
@@ -66,7 +69,7 @@ export default function App() {
       <div className="banner">
         <div className="container">
           <span aria-hidden="true">!</span>
-          <span>{t.sampleBanner}</span>
+          <span>{allSample ? t.sampleBanner : t.mixedBanner}</span>
         </div>
       </div>
       <main className="container">

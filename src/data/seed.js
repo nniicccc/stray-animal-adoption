@@ -1,8 +1,32 @@
-// Seed data — 6 clearly-marked SAMPLE animals with plausible Guangzhou
-// rescue details. These are DEMO records, not real cases, and not Nic's
-// real animals. Every animal carries sample: true and its name is prefixed
-// with 示例- / SAMPLE- so the UI can never present it as real.
+// Seed data — 1 real case (五一, sample: false) + 6 clearly-marked SAMPLE
+// animals with plausible Guangzhou rescue details. The SAMPLE records are
+// DEMO records, not real cases. Every sample animal carries sample: true
+// and its name is prefixed with 示例- / SAMPLE- so the UI can never
+// present it as real.
 export const SEED_ANIMALS = [
+  {
+    id: 'wuyi',
+    sample: false,
+    name: '五一',
+    nameEn: 'Wuyi',
+    species: 'dog',
+    ageYears: 2.5,
+    sex: 'female',
+    size: 'small',
+    status: 'available',
+    intakeDate: '2025-12-01',
+    location: '广州市',
+    temperament: ['活泼'],
+    temperamentEn: ['Playful'],
+    healthNotes: '约一年前获救时站立不稳、行走困难，送院确诊感染巴贝斯虫；治疗后已康复，现行动自如。',
+    healthNotesEn: 'Rescued about a year ago unable to stand steadily or walk well; hospital tests found a Babesia infection. Treated and fully recovered — she moves freely now.',
+    spayNeuter: false,
+    vaccine: true,
+    story: '约一年前被救起时企唔稳、行路不便，送院后确诊感染巴贝斯虫（蜱传寄生虫），治疗后完全康复，现行动自如。边境牧羊犬，体型比一般边牧细小，活泼好动。现正开放领养；绝育预计下个月进行。',
+    storyEn: 'Rescued about a year ago unable to stand or walk steadily; hospital tests found a Babesia infection (a tick-borne parasite). After treatment she recovered fully and now moves freely. A Border Collie, smaller than average and playful. Now open for adoption; spaying is planned for next month.',
+    photo: '/animals/wuyi.jpg',
+    activityLevel: 'high',
+  },
   {
     id: 'sample-1',
     sample: true,
