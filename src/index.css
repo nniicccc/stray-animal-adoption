@@ -1,14 +1,14 @@
 :root {
-  --green: #2f7d4f;
-  --green-dark: #256b41;
-  --green-light: #e8f3ec;
+  --green: #c2436b;
+  --green-dark: #a12c50;
+  --green-light: #fbe4ea;
   --amber: #b7791f;
   --amber-bg: #fdf3dd;
   --red: #b3372f;
-  --ink: #22301f;
-  --muted: #5c6b5a;
-  --line: #d9e2d6;
-  --bg: #f7f8f5;
+  --ink: #33232b;
+  --muted: #75616a;
+  --line: #eadde0;
+  --bg: #fdf7f8;
   --card: #ffffff;
   --radius: 12px;
 }
