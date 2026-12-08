@@ -1,4 +1,4 @@
-// Seed data — 1 real case (五一, sample: false) + 6 clearly-marked SAMPLE
+// Seed data — 2 real cases (五一, 佑安, sample: false) + 6 clearly-marked SAMPLE
 // animals with plausible Guangzhou rescue details. The SAMPLE records are
 // DEMO records, not real cases. Every sample animal carries sample: true
 // and its name is prefixed with 示例- / SAMPLE- so the UI can never
@@ -25,6 +25,29 @@ export const SEED_ANIMALS = [
     story: '约一年前被救起时企唔稳、行路不便，送院后确诊感染巴贝斯虫（蜱传寄生虫），治疗后完全康复，现行动自如。边境牧羊犬，体型比一般边牧细小，活泼好动。现正开放领养；绝育预计下个月进行。',
     storyEn: 'Rescued about a year ago unable to stand or walk steadily; hospital tests found a Babesia infection (a tick-borne parasite). After treatment she recovered fully and now moves freely. A Border Collie, smaller than average and playful. Now open for adoption; spaying is planned for next month.',
     photo: '/animals/wuyi.jpg',
+    activityLevel: 'high',
+  },
+  {
+    id: 'youan',
+    sample: false,
+    name: '佑安',
+    nameEn: 'Youan',
+    species: 'dog',
+    ageYears: 2.5,
+    sex: 'male',
+    size: 'large',
+    status: 'available',
+    intakeDate: '2025-12-01',
+    location: '广州市',
+    temperament: ['活跃'],
+    temperamentEn: ['Active'],
+    healthNotes: '约一年前获救时全身脱毛，无其他疾病；已做体内外驱虫、除蚤，无皮肤病。',
+    healthNotesEn: 'Rescued about a year ago with hair loss all over his body, but no other illness; dewormed inside and out and treated for fleas, with no skin disease.',
+    spayNeuter: false,
+    vaccine: true,
+    story: '约一年前被救起，当时全身脱毛，但无其他疾病；体内外驱虫、除蚤后康复，现毛发浓密。阿拉斯加混血，体型较大，性格活跃。现正等待寄养；疫苗已打齐，绝育预计下个月进行。',
+    storyEn: 'Rescued about a year ago with hair loss all over his body, but no other illness; after internal and external deworming and flea treatment he recovered and now has a thick coat. An Alaskan Malamute mix, large and active. Now waiting for a foster home; fully vaccinated, neutering planned for next month.',
+    photo: '/animals/youan.jpg',
     activityLevel: 'high',
   },
   {
