@@ -3,6 +3,12 @@
 // DEMO records, not real cases. Every sample animal carries sample: true
 // and its name is prefixed with 示例- / SAMPLE- so the UI can never
 // present it as real.
+//
+// SEED_VERSION: bump by 1 on EVERY seed change. loadData() in lib/store.js
+// merges newly seeded entries into returning browsers' saved snapshots;
+// without the bump, old snapshots would never pick up new animals.
+// 1 = original 6 samples; 2 = +五一 +佑安.
+export const SEED_VERSION = 2
 export const SEED_ANIMALS = [
   {
     id: 'wuyi',
