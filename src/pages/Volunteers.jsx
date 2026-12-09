@@ -3,7 +3,7 @@ import { newId } from '../lib/store.js'
 
 const TNR_STAGES = ['trapped', 'neutered', 'returned']
 
-export default function Volunteers({ data, t, lang, onUpdate }) {
+export default function Volunteers({ data, t, lang, onUpdate, isAdmin }) {
   const today = new Date().toISOString().slice(0, 10)
   const [medForm, setMedForm] = useState({ animalId: data.animals[0]?.id || '', date: today, treatment: '', vet: '', cost: '', notes: '' })
 
@@ -15,17 +15,21 @@ export default function Volunteers({ data, t, lang, onUpdate }) {
     return a ? (lang === 'en' ? (a.nameEn || a.name) : a.name) : id
   }
 
-  const advanceTnr = (item) => {
+  const advanceTnr = async (item) => {
     const idx = TNR_STAGES.indexOf(item.stage)
     if (idx >= TNR_STAGES.length - 1) return
-    onUpdate({ ...data, tnr: data.tnr.map((x) => x.id === item.id ? { ...x, stage: TNR_STAGES[idx + 1] } : x) })
+    try {
+      await onUpdate({ ...data, tnr: data.tnr.map((x) => x.id === item.id ? { ...x, stage: TNR_STAGES[idx + 1] } : x) })
+    } catch (e) { window.alert(`${t.saveFailed}${e.message}`) }
   }
 
-  const markFollowupDone = (item) => {
-    onUpdate({ ...data, followups: data.followups.map((x) => x.id === item.id ? { ...x, status: 'done' } : x) })
+  const markFollowupDone = async (item) => {
+    try {
+      await onUpdate({ ...data, followups: data.followups.map((x) => x.id === item.id ? { ...x, status: 'done' } : x) })
+    } catch (e) { window.alert(`${t.saveFailed}${e.message}`) }
   }
 
-  const addMedical = (e) => {
+  const addMedical = async (e) => {
     e.preventDefault()
     if (!medForm.treatment.trim()) return
     const rec = {
@@ -38,8 +42,10 @@ export default function Volunteers({ data, t, lang, onUpdate }) {
       cost: Number(medForm.cost) || 0,
       notes: medForm.notes,
     }
-    onUpdate({ ...data, medical: [rec, ...data.medical] })
-    setMedForm({ ...medForm, treatment: '', vet: '', cost: '', notes: '' })
+    try {
+      await onUpdate({ ...data, medical: [rec, ...data.medical] })
+      setMedForm({ ...medForm, treatment: '', vet: '', cost: '', notes: '' })
+    } catch (err) { window.alert(`${t.saveFailed}${err.message}`) }
   }
 
   return (
@@ -85,7 +91,7 @@ export default function Volunteers({ data, t, lang, onUpdate }) {
                       </span>
                     </td>
                     <td>
-                      {idx < TNR_STAGES.length - 1 && (
+                      {isAdmin && idx < TNR_STAGES.length - 1 && (
                         <button className="btn btn-small btn-secondary" onClick={() => advanceTnr(item)}>
                           → {stageLabel(TNR_STAGES[idx + 1])}
                         </button>
@@ -118,7 +124,8 @@ export default function Volunteers({ data, t, lang, onUpdate }) {
             </tbody>
           </table>
         </div>
-        <form className="form" style={{ marginTop: 16 }} onSubmit={addMedical}>
+        {isAdmin && (
+          <form className="form" style={{ marginTop: 16 }} onSubmit={addMedical}>
           <h3 style={{ marginTop: 0 }}>{t.addRecord}</h3>
           <div className="row">
             <div>
@@ -148,6 +155,7 @@ export default function Volunteers({ data, t, lang, onUpdate }) {
           <input value={medForm.notes} onChange={(e) => setMedForm({ ...medForm, notes: e.target.value })} />
           <p style={{ marginTop: 16 }}><button className="btn" type="submit">{t.save}</button></p>
         </form>
+        )}
       </section>
 
       <section>
@@ -169,7 +177,7 @@ export default function Volunteers({ data, t, lang, onUpdate }) {
                       </span>
                     </td>
                     <td>
-                      {f.status !== 'done' && (
+                      {isAdmin && f.status !== 'done' && (
                         <button className="btn btn-small btn-secondary" onClick={() => markFollowupDone(f)}>{t.markDone}</button>
                       )}
                     </td>

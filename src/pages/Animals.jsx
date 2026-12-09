@@ -12,7 +12,7 @@ function ageLabel(animal, t) {
   return `${age} · ${bucket}`
 }
 
-export function AnimalList({ data, t, lang, onDelete }) {
+export function AnimalList({ data, t, lang, onDelete, isAdmin }) {
   const [q, setQ] = useState('')
   const [species, setSpecies] = useState('all')
   const [status, setStatus] = useState('all')
@@ -62,7 +62,7 @@ export function AnimalList({ data, t, lang, onDelete }) {
           <option value="medium">{t.sizeMedium}</option>
           <option value="large">{t.sizeLarge}</option>
         </select>
-        <Link className="btn" to="/animals/new">{t.addAnimal}</Link>
+        {isAdmin && <Link className="btn" to="/animals/new">{t.addAnimal}</Link>}
       </div>
 
       {filtered.length === 0 && <p>{t.noResults}</p>}
@@ -82,8 +82,12 @@ export function AnimalList({ data, t, lang, onDelete }) {
             </div>
             <div className="card-actions">
               <Link className="btn btn-small btn-secondary" to={`/animals/${a.id}`}>{t.viewDetail}</Link>
-              <Link className="btn btn-small btn-secondary" to={`/animals/${a.id}/edit`}>{t.edit}</Link>
-              <button className="btn btn-small btn-danger" onClick={() => { if (window.confirm(t.confirmDelete)) onDelete(a.id) }}>{t.delete}</button>
+              {isAdmin && (
+                <>
+                  <Link className="btn btn-small btn-secondary" to={`/animals/${a.id}/edit`}>{t.edit}</Link>
+                  <button className="btn btn-small btn-danger" onClick={async () => { if (window.confirm(t.confirmDelete)) { try { await onDelete(a.id) } catch (e) { window.alert(`${t.saveFailed}${e.message}`) } } }}>{t.delete}</button>
+                </>
+              )}
             </div>
           </article>
         ))}
@@ -92,7 +96,7 @@ export function AnimalList({ data, t, lang, onDelete }) {
   )
 }
 
-export function AnimalDetail({ data, t, lang, onDelete }) {
+export function AnimalDetail({ data, t, lang, onDelete, isAdmin }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const [lightbox, setLightbox] = useState(null)
@@ -123,10 +127,12 @@ export function AnimalDetail({ data, t, lang, onDelete }) {
         <dt>{t.vaccine}</dt><dd>{boolLabel(a.vaccine)}</dd>
         <dt>{t.story}</dt><dd>{animalText(a, 'story', lang)}</dd>
       </dl>
-      <p>
-        <Link className="btn btn-secondary" to={`/animals/${a.id}/edit`}>{t.edit}</Link>{' '}
-        <button className="btn btn-danger" onClick={() => { if (window.confirm(t.confirmDelete)) { onDelete(a.id); navigate('/animals') } }}>{t.delete}</button>
-      </p>
+      {isAdmin && (
+        <p>
+          <Link className="btn btn-secondary" to={`/animals/${a.id}/edit`}>{t.edit}</Link>{' '}
+          <button className="btn btn-danger" onClick={async () => { if (window.confirm(t.confirmDelete)) { try { await onDelete(a.id); navigate('/animals') } catch (e) { window.alert(`${t.saveFailed}${e.message}`) } } }}>{t.delete}</button>
+        </p>
+      )}
     </div>
   )
 }
@@ -139,7 +145,7 @@ const EMPTY_FORM = {
   goodWithChildren: true, goodWithPets: true,
 }
 
-export function AnimalForm({ data, t, lang, onSave }) {
+export function AnimalForm({ data, t, lang, onSave, isAdmin }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const editing = id && id !== 'new'
@@ -159,7 +165,7 @@ export function AnimalForm({ data, t, lang, onSave }) {
     reader.readAsDataURL(file)
   }
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     if (!form.name.trim()) { setError(t.name + ' — ' + t.required); return }
     if (!form.location.trim()) { setError(t.location + ' — ' + t.required); return }
@@ -171,8 +177,22 @@ export function AnimalForm({ data, t, lang, onSave }) {
       temperament: form.temperament.split(/[、,，]/).map((s) => s.trim()).filter(Boolean),
       temperamentEn: existing ? existing.temperamentEn : undefined,
     }
-    onSave(record)
-    navigate('/animals')
+    try {
+      await onSave(record)
+      navigate('/animals')
+    } catch (err) {
+      setError(`${t.saveFailed}${err.message}`)
+    }
+  }
+
+  if (!isAdmin) {
+    return (
+      <div>
+        <h2>{editing ? t.formTitleEdit : t.formTitleAdd}</h2>
+        <p>{t.adminLoginRequired}</p>
+        <p><Link className="btn" to="/admin">{t.navAdmin}</Link></p>
+      </div>
+    )
   }
 
   return (

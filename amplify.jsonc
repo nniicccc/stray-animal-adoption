@@ -1,1 +1,1 @@
-{"deploy":{"build":"npm run build","install":"npm ci","output_directory":"dist"},"name":"stray-animal-adoption","spa_fallback":"/index.html"}
+{"deploy":{"build":"npx ampx pipeline-deploy --app-id $AMPLIFY_APP_ID --branch $AMPLIFY_BRANCH && npx ampx generate outputs --app-id $AMPLIFY_APP_ID --branch $AMPLIFY_BRANCH && npm run build","install":"npm ci","output_directory":"dist"},"name":"stray-animal-adoption","spa_fallback":"/index.html"}

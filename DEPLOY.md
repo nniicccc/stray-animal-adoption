@@ -42,16 +42,75 @@ intentionally **not** used here. The repo already contains `amplify.jsonc`
 6. Every push to `main` redeploys automatically. Pull-request previews are
    off by default; enable them in the console only if wanted.
 
+## Backend — Amplify Gen 2 (Data + Auth)
+
+The app now has a Gen 2 backend (`amplify/` in the repo root): Cognito
+user pool (email login, `Admin` group) + AppSync API backed by DynamoDB
+(models: `Animal`, `FeedingPoint`, `TnrRecord`, `MedicalRecord`,
+`Followup`). Public read via API key; only `Admin` members can write.
+Free tiers only — no RDS, no Lambda, nothing paid.
+
+How it deploys: the Amplify build (see `amplify.jsonc`) runs, in order,
+`npx ampx pipeline-deploy` (deploys/updates the backend),
+`npx ampx generate outputs` (writes `amplify_outputs.json`, never
+committed) and `npm run build`. One push to `main` deploys both.
+
+### One-time console prerequisites (before the first backend build)
+
+1. **Environment variables** — in the Amplify console, open the app →
+   environment variables (or `aws amplifygen3 var set`): set
+   `AMPLIFY_APP_ID` to this Amplify app's ID and `AMPLIFY_BRANCH` to
+   `main`. Without these, `pipeline-deploy` / `generate outputs` fail.
+2. **Build role policy** — attach the AWS managed policy
+   `AmplifyBackendDeployFullAccess` to the Amplify app's environment IAM
+   role. Without it the backend deploy fails with
+   `AccessDeniedException`. This is the only permission change the backend
+   needs.
+3. **Admin user** — in the Cognito console, open the user pool created by
+   the backend (name starts with `amplify-`), create a user for
+   `nicholasnicholasho@gmail.com` (admin-create, temporary password), then
+   add that user to the `Admin` group. Self sign-up is disabled on purpose
+   (`allowAdminCreateUserOnly`), so this console step is the only way an
+   account exists.
+
+### First run after the backend deploys
+
+4. Open `https://stray-animal-adoption.amplify.app/admin` and sign in with
+   the admin account (first sign-in asks for a new password — the
+   Authenticator handles that step). The page shows whether the account is
+   in the `Admin` group.
+5. Click **初始化云端数据 / Seed cloud data** once. It writes the 8 seed
+   animals (五一, 佑安 + 6 samples, same ids as `src/data/seed.js`) and
+   the volunteer lists — but only if the cloud Animal table is empty, so
+   it can never overwrite existing data. Reload the home page: it should
+   show 8 animals / 6 available from the cloud.
+6. Verify: sign out, reload — public pages still work (API-key read);
+   edit/delete buttons are hidden until an admin signs in again.
+
+### Notes
+
+- **API key expiry**: the public API key is created with `expiresInDays:
+  365` (the maximum). It expires about a year after the first backend
+  deploy — redeploy before then to rotate it (a redeploy creates a fresh
+  key). If reads suddenly fail with an auth error after ~1 year, this is
+  the cause.
+- **Rollback**: reverting the frontend does not roll back the backend
+  (the database keeps its data). Schema changes are additive — never
+  delete a model that still has data without a migration plan.
+- **Local builds**: `npm run build` needs `amplify_outputs.json` in the
+  repo root (it is gitignored). The Amplify build generates the real one;
+  for a local build check, a placeholder with the same shape is enough —
+  local runs cannot reach the cloud.
+
 ## What is NOT done here (later milestones)
 
-- **No backend yet**: M2 stores everything in the browser's localStorage.
-  Postgres + auth is a later milestone; when it lands, the app will get an
-  Amplify Gen 3 backend block in `amplify.jsonc` and the data-honesty note
-  in the README will be updated.
 - **No custom domain** configured in this milestone.
 - **No Gen 3 CLI deploy**: `aws amplifygen3 create` / `deploy` were not run
   because no AWS credentials exist in the build environment. If credentials
   are added later, the same `amplify.jsonc` works with the CLI.
+- **No Postgres**: the backend uses Gen 2 Data (DynamoDB), not Postgres.
+  The earlier "Postgres + auth" plan was superseded — Gen 2 Data is the
+  competition's Amplify-native backend and stays in the free tier.
 
 ## Rollback
 

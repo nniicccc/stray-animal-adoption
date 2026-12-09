@@ -1,11 +1,18 @@
-import React, { useEffect, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import { getStrings } from './i18n.js'
-import { loadData, saveData } from './lib/store.js'
+import {
+  loadCache, loadData, writeCache,
+  upsertAnimalRecord, deleteAnimalRecord, syncVolunteerData,
+  getAdminStatus,
+} from './lib/store.js'
 import Home from './pages/Home.jsx'
 import { AnimalDetail, AnimalForm, AnimalList } from './pages/Animals.jsx'
 import Matching from './pages/Matching.jsx'
 import Volunteers from './pages/Volunteers.jsx'
+// Admin is lazy-loaded: the Authenticator + its styles (~400 KB) only
+// download when someone opens /admin; public pages stay light.
+const Admin = lazy(() => import('./pages/Admin.jsx'))
 
 function PawIcon() {
   return (
@@ -25,23 +32,52 @@ function PawIcon() {
 }
 
 export default function App() {
-  const [data, setData] = useState(() => loadData())
+  // Instant first paint from the localStorage read cache; the cloud refresh
+  // (loadData) replaces it on mount. The cloud is the source of truth.
+  const [data, setData] = useState(() => loadCache())
   const [lang, setLang] = useState(() => localStorage.getItem('saa-lang') || 'zh')
+  const [admin, setAdmin] = useState({ signedIn: false, email: null, isAdmin: false })
   const t = getStrings(lang)
 
-  useEffect(() => { saveData(data) }, [data])
   useEffect(() => { localStorage.setItem('saa-lang', lang) }, [lang])
+  useEffect(() => { writeCache(data) }, [data])
 
-  const upsertAnimal = (record) => {
+  useEffect(() => {
+    let alive = true
+    loadData().then((d) => { if (alive) setData(d) }).catch(() => {})
+    getAdminStatus().then((a) => { if (alive) setAdmin(a) }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+
+  const refreshAdmin = async () => {
+    try { setAdmin(await getAdminStatus()) } catch { /* stays signed-out */ }
+  }
+
+  const reloadData = async () => {
+    const d = await loadData()
+    setData(d)
+    return d
+  }
+
+  // Writes go to the cloud first and only update local state on success,
+  // so the UI can never show an edit the backend rejected.
+  const upsertAnimal = async (record) => {
+    const isNew = !data.animals.some((a) => a.id === record.id)
+    const saved = await upsertAnimalRecord(record, isNew)
     setData((d) => ({
       ...d,
-      animals: d.animals.some((a) => a.id === record.id)
-        ? d.animals.map((a) => (a.id === record.id ? record : a))
-        : [record, ...d.animals],
+      animals: d.animals.some((a) => a.id === saved.id)
+        ? d.animals.map((a) => (a.id === saved.id ? saved : a))
+        : [saved, ...d.animals],
     }))
   }
-  const deleteAnimal = (id) => {
+  const deleteAnimal = async (id) => {
+    await deleteAnimalRecord(id)
     setData((d) => ({ ...d, animals: d.animals.filter((a) => a.id !== id) }))
+  }
+  const updateVolunteers = async (next) => {
+    await syncVolunteerData(data, next)
+    setData(next)
   }
 
   const hasReal = data.animals.some((a) => !a.sample)
@@ -60,6 +96,7 @@ export default function App() {
             <NavLink to="/animals">{t.navAnimals}</NavLink>
             <NavLink to="/match">{t.navMatch}</NavLink>
             <NavLink to="/volunteers">{t.navVolunteers}</NavLink>
+            <NavLink to="/admin">{t.navAdmin}</NavLink>
           </nav>
           <button className="lang-btn" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}>
             {lang === 'zh' ? 'EN / English' : '中文 / Chinese'}
@@ -75,12 +112,13 @@ export default function App() {
       <main className="container">
         <Routes>
           <Route path="/" element={<Home data={data} t={t} lang={lang} />} />
-          <Route path="/animals" element={<AnimalList data={data} t={t} lang={lang} onDelete={deleteAnimal} />} />
-          <Route path="/animals/new" element={<AnimalForm data={data} t={t} lang={lang} onSave={upsertAnimal} />} />
-          <Route path="/animals/:id" element={<AnimalDetail data={data} t={t} lang={lang} onDelete={deleteAnimal} />} />
-          <Route path="/animals/:id/edit" element={<AnimalForm data={data} t={t} lang={lang} onSave={upsertAnimal} />} />
+          <Route path="/animals" element={<AnimalList data={data} t={t} lang={lang} onDelete={deleteAnimal} isAdmin={admin.isAdmin} />} />
+          <Route path="/animals/new" element={<AnimalForm data={data} t={t} lang={lang} onSave={upsertAnimal} isAdmin={admin.isAdmin} />} />
+          <Route path="/animals/:id" element={<AnimalDetail data={data} t={t} lang={lang} onDelete={deleteAnimal} isAdmin={admin.isAdmin} />} />
+          <Route path="/animals/:id/edit" element={<AnimalForm data={data} t={t} lang={lang} onSave={upsertAnimal} isAdmin={admin.isAdmin} />} />
           <Route path="/match" element={<Matching data={data} t={t} lang={lang} />} />
-          <Route path="/volunteers" element={<Volunteers data={data} t={t} lang={lang} onUpdate={setData} />} />
+          <Route path="/volunteers" element={<Volunteers data={data} t={t} lang={lang} onUpdate={updateVolunteers} isAdmin={admin.isAdmin} />} />
+          <Route path="/admin" element={<Suspense fallback={<p>{t.adminTitle}…</p>}><Admin t={t} lang={lang} data={data} onReload={reloadData} onAuthChange={refreshAdmin} /></Suspense>} />
           <Route path="*" element={<Home data={data} t={t} lang={lang} />} />
         </Routes>
       </main>
